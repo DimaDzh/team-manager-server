@@ -1,0 +1,178 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  COACH
+  ANALYST
+  PLAYER
+}
+
+enum PlayerStatus {
+  ACTIVE
+  INJURED
+  RESTING
+  SUSPENDED
+}
+
+enum EventType {
+  TRAINING
+  MATCH
+  MEETING
+}
+
+enum AIReportType {
+  PERFORMANCE
+  OPPONENT
+  FINANCIAL
+  SCHEDULE
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  fullName  String
+  role      Role
+  teamId    String?
+  team      Team?     @relation(fields: [teamId], references: [id])
+  player    Player?
+  createdTeams Team[] @relation("TeamAdmin")
+  createdReports AIReport[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Team {
+  id          String      @id @default(uuid())
+  name        String
+  logoUrl     String?
+  createdById String
+  createdBy   User        @relation("TeamAdmin", fields: [createdById], references: [id])
+  users       User[]
+  players     Player[]
+  matches     Match[]
+  trainings   Training[]
+  finances    Finance[]
+  opponents   Opponent[]
+  aiReports   AIReport[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model Player {
+  id             String         @id @default(uuid())
+  userId         String          @unique
+  user           User            @relation(fields: [userId], references: [id])
+  teamId         String
+  team           Team            @relation(fields: [teamId], references: [id])
+  position       String?
+  number         Int?
+  status         PlayerStatus     @default(ACTIVE)
+  goals          Int              @default(0)
+  assists        Int              @default(0)
+  injuries       Int              @default(0)
+  fatigueIndex   Float            @default(0)
+  trainings      PlayerTraining[]
+  aiPerformance  AIReport[]       @relation("PlayerAIReports")
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+}
+
+model Training {
+  id          String       @id @default(uuid())
+  teamId      String
+  team        Team          @relation(fields: [teamId], references: [id])
+  date        DateTime
+  location    String?
+  description String?
+  attendees   PlayerTraining[]
+  aiReportId  String?
+  aiReport    AIReport?     @relation(fields: [aiReportId], references: [id])
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model PlayerTraining {
+  id          String    @id @default(uuid())
+  playerId    String
+  player      Player    @relation(fields: [playerId], references: [id])
+  trainingId  String
+  training    Training  @relation(fields: [trainingId], references: [id])
+  attended    Boolean   @default(false)
+  performance Float?    // AI може аналізувати
+  notes       String?
+}
+
+model Match {
+  id            String     @id @default(uuid())
+  teamId        String
+  team          Team        @relation(fields: [teamId], references: [id])
+  opponentId    String?
+  opponent      Opponent?   @relation(fields: [opponentId], references: [id])
+  date          DateTime
+  location      String?
+  result        String?
+  goalsFor      Int         @default(0)
+  goalsAgainst  Int         @default(0)
+  aiReportId    String?
+  aiReport      AIReport?   @relation(fields: [aiReportId], references: [id])
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model Opponent {
+  id            String      @id @default(uuid())
+  teamId        String
+  team          Team         @relation(fields: [teamId], references: [id])
+  name          String
+  info          String?
+  youtubeLinks  String[]     // відео для аналізу
+  matches       Match[]
+  aiReports     AIReport[]   @relation("OpponentAIReports")
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+}
+
+model Finance {
+  id            String      @id @default(uuid())
+  teamId        String
+  team          Team         @relation(fields: [teamId], references: [id])
+  type          String       // salary, bonus, fine, expense
+  amount        Float
+  description   String?
+  date          DateTime     @default(now())
+  aiReportId    String?
+  aiReport      AIReport?    @relation(fields: [aiReportId], references: [id])
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+}
+
+model AIReport {
+  id            String          @id @default(uuid())
+  teamId        String?
+  team          Team?            @relation(fields: [teamId], references: [id])
+  reportType    AIReportType
+  targetId      String?          // може посилатись на Match, Opponent, Player
+  title         String?
+  summary       String?
+  data          Json?
+  createdById   String?
+  createdBy     User?            @relation(fields: [createdById], references: [id])
+  players       Player[]         @relation("PlayerAIReports")
+  opponents     Opponent[]       @relation("OpponentAIReports")
+  trainings     Training[]
+  matches       Match[]
+  finances      Finance[]
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+}
