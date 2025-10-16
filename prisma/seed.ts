@@ -1,13 +1,17 @@
 import { PrismaClient, Role } from '@prisma/client';
+import * as bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
 
 async function main() {
+  // Hash password for all users
+  const hashedPassword = await bcrypt.hash('password123', 10);
+
   // Create admin user
   const adminUser = await prisma.user.create({
     data: {
       email: 'admin@teammanager.com',
-      password: 'hashedpassword', // In real app, hash this
+      password: hashedPassword,
       fullName: 'System Administrator',
       role: Role.ADMIN,
     },
@@ -26,7 +30,7 @@ async function main() {
   await prisma.user.create({
     data: {
       email: 'coach@teammanager.com',
-      password: 'hashedpassword',
+      password: hashedPassword,
       fullName: 'Head Coach',
       role: Role.COACH,
       teamId: team.id,
@@ -37,7 +41,7 @@ async function main() {
   const playerUser1 = await prisma.user.create({
     data: {
       email: 'player1@teammanager.com',
-      password: 'hashedpassword',
+      password: hashedPassword,
       fullName: 'John Striker',
       role: Role.PLAYER,
       teamId: team.id,
@@ -47,7 +51,7 @@ async function main() {
   const playerUser2 = await prisma.user.create({
     data: {
       email: 'player2@teammanager.com',
-      password: 'hashedpassword',
+      password: hashedPassword,
       fullName: 'Mike Defender',
       role: Role.PLAYER,
       teamId: team.id,

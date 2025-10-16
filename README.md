@@ -39,10 +39,13 @@ $ pnpm install
 $ cp .env.example .env
 ```
 
-2. Update the `DATABASE_URL` in your `.env` file with your PostgreSQL connection string:
+2. Update the `.env` file with your configuration:
 
 ```
 DATABASE_URL="postgresql://username:password@localhost:5432/team_manager?schema=public"
+JWT_SECRET="your-super-secret-jwt-key-here"
+JWT_INVITE_SECRET="your-super-secret-invite-key-here"
+FRONTEND_URL="http://localhost:3000"
 ```
 
 3. Generate Prisma Client:
@@ -62,6 +65,62 @@ $ pnpm run prisma:migrate
 ```bash
 $ pnpm run prisma:seed
 ```
+
+## Authentication
+
+The application uses JWT-based authentication with role-based access control.
+
+### Default Credentials (after seeding)
+
+- **Admin**: `admin@teammanager.com` / `password123`
+- **Coach**: `coach@teammanager.com` / `password123`
+- **Player 1**: `player1@teammanager.com` / `password123`
+- **Player 2**: `player2@teammanager.com` / `password123`
+
+### API Endpoints
+
+```bash
+# Login
+POST /auth/login
+{
+  "email": "admin@teammanager.com",
+  "password": "password123"
+}
+
+# Get current user profile (requires JWT token)
+GET /auth/profile
+Authorization: Bearer <your-jwt-token>
+
+# Invite new user (Admin only)
+POST /auth/invite
+Authorization: Bearer <admin-jwt-token>
+{
+  "email": "newuser@example.com",
+  "fullName": "New User",
+  "role": "COACH",
+  "teamId": "optional-team-id"
+}
+
+# Complete invitation (set password)
+POST /auth/complete-invitation
+{
+  "token": "invitation-token-from-email",
+  "password": "newpassword123"
+}
+
+# Validate invitation token
+POST /auth/validate-invite
+{
+  "token": "invitation-token-from-email"
+}
+```
+
+### Roles
+
+- **ADMIN**: Can invite users, manage all teams
+- **COACH**: Can manage assigned team
+- **ANALYST**: Can view analytics for assigned team
+- **PLAYER**: Can view own profile and team information
 
 ## Prisma Commands
 
