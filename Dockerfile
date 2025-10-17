@@ -8,6 +8,7 @@ RUN npm i -g pnpm && pnpm i --no-frozen-lockfile
 FROM deps AS dev
 WORKDIR /app
 COPY . .
+RUN pnpm dlx prisma generate
 EXPOSE 3030
 CMD ["pnpm", "start:dev"]
 

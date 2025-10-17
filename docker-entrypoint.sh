@@ -9,11 +9,11 @@ echo "Database is ready!"
 
 # Run database migrations
 echo "Running database migrations..."
-npx prisma migrate deploy
+pnpm prisma migrate deploy
 
-# Seed the database (optional - you might want to remove this in production)
-echo "Seeding database..."
-npx prisma db seed || echo "Seeding failed or no seed script found"
+# Generate Prisma client
+echo "Generating Prisma client..."
+pnpm prisma generate
 
 # Start the application
 echo "Starting application..."

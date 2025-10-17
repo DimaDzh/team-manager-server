@@ -21,49 +21,134 @@
   <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
   [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
 
-## Description
+# Team Manager Server
 
-Team Manager - A NestJS application with Prisma ORM for managing football teams, players, matches, and AI-powered analytics.
+A NestJS application with Prisma ORM for managing football teams, players, matches, and events.
 
-## Project setup
+## 🚀 Quick Start with Docker
 
-```bash
-$ pnpm install
-```
+### Prerequisites
 
-## Database setup
+- Docker
+- Docker Compose
 
-1. Copy the environment file:
-
-```bash
-$ cp .env.example .env
-```
-
-2. Update the `.env` file with your configuration:
-
-```
-DATABASE_URL="postgresql://username:password@localhost:5432/team_manager?schema=public"
-JWT_SECRET="your-super-secret-jwt-key-here"
-JWT_INVITE_SECRET="your-super-secret-invite-key-here"
-FRONTEND_URL="http://localhost:3000"
-```
-
-3. Generate Prisma Client:
+### 1. Start the Application
 
 ```bash
-$ pnpm run prisma:generate
+# Build and start all services (database + app)
+# This automatically:
+# - Starts PostgreSQL database
+# - Waits for database to be ready
+# - Runs Prisma migrations to create tables
+# - Generates Prisma client
+# - Starts the NestJS application
+docker-compose up --build -d
+
+# Check if containers are running
+docker ps
 ```
 
-4. Run database migrations:
+> **✨ Automatic Setup**: The Docker setup includes an entrypoint script that automatically handles database migrations, so you don't need to run them manually!
+
+### 2. Verify Setup
 
 ```bash
-$ pnpm run prisma:migrate
+# Check application logs to confirm migrations ran successfully
+docker logs team-manager-app
+
+# You should see:
+# "Database is ready!"
+# "Running database migrations..."
+# "Generating Prisma client..."
+# "Starting application..."
+# "Application is running on: http://localhost:3030"
 ```
 
-5. (Optional) Seed the database with sample data:
+### 3. Test the API
 
 ```bash
-$ pnpm run prisma:seed
+# Test basic endpoint
+curl http://localhost:3030/
+# Expected: Hello World!
+
+# Register a new user
+curl -X POST http://localhost:3030/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "test@example.com",
+    "password": "password123",
+    "fullName": "Test User"
+  }'
+# Expected: JSON response with access_token, refresh_token, and user info
+
+# Test authenticated endpoint (use token from registration response)
+curl -X GET http://localhost:3030/auth/profile \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN_HERE"
+# Expected: User profile information
+```
+
+### 4. View Logs
+
+```bash
+# Application logs
+docker logs team-manager-app
+
+# Database logs
+docker logs team-manager-db
+
+# Follow logs in real-time
+docker logs -f team-manager-app
+```
+
+### 5. Stop the Application
+
+```bash
+# Stop containers
+docker-compose down
+
+# Stop and remove volumes (⚠️ deletes database data)
+docker-compose down -v
+```
+
+## 📊 Database Management
+
+```bash
+# Open Prisma Studio (database GUI)
+docker exec team-manager-app pnpm prisma studio
+# Then visit: http://localhost:5555
+
+# Reset database (⚠️ deletes all data)
+docker exec team-manager-app pnpm prisma migrate reset --force
+
+# Check migration status
+docker exec team-manager-app pnpm prisma migrate status
+```
+
+## 🔧 Development Setup
+
+If you prefer local development without Docker:
+
+```bash
+# Install dependencies
+pnpm install
+
+# Start PostgreSQL (or use Docker for DB only)
+docker run -d \
+  --name postgres-dev \
+  -e POSTGRES_DB=team_manager \
+  -e POSTGRES_USER=username \
+  -e POSTGRES_PASSWORD=password \
+  -p 5432:5432 \
+  postgres:15-alpine
+
+# Set environment variables
+export DATABASE_URL="postgresql://username:password@localhost:5432/team_manager?schema=public"
+export JWT_SECRET="your-super-secret-jwt-key-here"
+export PORT="3030"
+
+# Run migrations and start app
+pnpm prisma migrate dev
+pnpm start:dev
 ```
 
 ## Authentication
