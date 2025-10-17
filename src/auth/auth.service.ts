@@ -2,6 +2,7 @@ import {
   Injectable,
   UnauthorizedException,
   ConflictException,
+  Logger,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { promisify } from 'node:util';
@@ -15,6 +16,7 @@ const scrypt = promisify(_scrypt);
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
   bruteForceGuard = new Set<string>();
 
   constructor(
@@ -38,12 +40,16 @@ export class AuthService {
   }
 
   async login(loginDto: LoginDto) {
+    this.logger.log(`Login attempt for email: ${loginDto.email}`);
+
     const user = await this.validateUser(loginDto.email, loginDto.password);
     const payload = {
       sub: user.id,
       email: user.email,
       role: user.role,
     };
+
+    this.logger.log(`Successful login for user: ${user.email}`);
 
     return {
       access_token: this.jwtService.sign(payload),
@@ -90,13 +96,16 @@ export class AuthService {
 
   async verifyToken(token: string) {
     try {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
       const payload = this.jwtService.verify(token);
-      const user = await this.usersService.findById(payload.sub);
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+      const user = await this.usersService.findById(payload['sub'] as string);
       if (!user) {
         throw new UnauthorizedException('User not found');
       }
       return user;
-    } catch (error) {
+    } catch (err) {
+      this.logger.warn(`Token verification failed: ${err}`);
       throw new UnauthorizedException('Invalid token');
     }
   }
