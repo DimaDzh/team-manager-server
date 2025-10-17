@@ -1,5 +1,4 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
+// Prisma schema for Football Dashboard MVP
 
 generator client {
   provider = "prisma-client-js"
@@ -13,166 +12,93 @@ datasource db {
 enum Role {
   ADMIN
   COACH
-  ANALYST
   PLAYER
 }
 
-enum PlayerStatus {
-  ACTIVE
-  INJURED
-  RESTING
-  SUSPENDED
+model User {
+  id               String   @id @default(uuid())
+  email            String   @unique
+  password         String
+  fullName         String
+  role             Role     @default(PLAYER)
+  teamId           String?  
+  team             Team?    @relation("TeamMembers", fields: [teamId], references: [id])
+  invitedById      String?  
+  invitedBy        User?    @relation("UserInvites", fields: [invitedById], references: [id])
+  invitedUsers     User[]   @relation("UserInvites")
+  adminOfTeams     Team[]   @relation("TeamAdmin")
+  createdEvents    Event[]  @relation("EventCreator")
+  eventParticipants EventParticipant[]
+  squadMemberships Squad[]
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model Team {
+  id        String   @id @default(uuid())
+  name      String
+  city      String?
+  createdBy String
+  admin     User     @relation("TeamAdmin", fields: [createdBy], references: [id])
+  users     User[]   @relation("TeamMembers")
+  events    Event[]
+  squad     Squad[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Event {
+  id          String   @id @default(uuid())
+  title       String
+  type        EventType
+  date        DateTime
+  location    String?
+  description String?
+  teamId      String
+  team        Team     @relation(fields: [teamId], references: [id])
+  createdById String
+  createdBy   User     @relation("EventCreator", fields: [createdById], references: [id])
+  participants EventParticipant[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
 
 enum EventType {
   TRAINING
   MATCH
-  MEETING
 }
 
-enum AIReportType {
-  PERFORMANCE
-  OPPONENT
-  FINANCIAL
-  SCHEDULE
-}
-
-model User {
+model EventParticipant {
   id        String   @id @default(uuid())
-  email     String   @unique
-  password  String
-  fullName  String
-  role      Role
-  teamId    String?
-  team      Team?     @relation(fields: [teamId], references: [id])
-  player    Player?
-  createdTeams Team[] @relation("TeamAdmin")
-  createdReports AIReport[]
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id])
+  status    ParticipationStatus @default(PENDING)
+  createdAt DateTime @default(now())
 }
 
-model Team {
-  id          String      @id @default(uuid())
-  name        String
-  logoUrl     String?
-  createdById String
-  createdBy   User        @relation("TeamAdmin", fields: [createdById], references: [id])
-  users       User[]
-  players     Player[]
-  matches     Match[]
-  trainings   Training[]
-  finances    Finance[]
-  opponents   Opponent[]
-  aiReports   AIReport[]
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+enum ParticipationStatus {
+  CONFIRMED
+  DECLINED
+  PENDING
 }
 
-model Player {
-  id             String         @id @default(uuid())
-  userId         String          @unique
-  user           User            @relation(fields: [userId], references: [id])
-  teamId         String
-  team           Team            @relation(fields: [teamId], references: [id])
-  position       String?
-  number         Int?
-  status         PlayerStatus     @default(ACTIVE)
-  goals          Int              @default(0)
-  assists        Int              @default(0)
-  injuries       Int              @default(0)
-  fatigueIndex   Float            @default(0)
-  trainings      PlayerTraining[]
-  aiPerformance  AIReport[]       @relation("PlayerAIReports")
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
+model Squad {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  teamId    String
+  team      Team     @relation(fields: [teamId], references: [id])
+  status    PlayerStatus @default(ACTIVE)
+  goals     Int      @default(0)
+  assists   Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
-model Training {
-  id          String       @id @default(uuid())
-  teamId      String
-  team        Team          @relation(fields: [teamId], references: [id])
-  date        DateTime
-  location    String?
-  description String?
-  attendees   PlayerTraining[]
-  aiReportId  String?
-  aiReport    AIReport?     @relation(fields: [aiReportId], references: [id])
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
-}
-
-model PlayerTraining {
-  id          String    @id @default(uuid())
-  playerId    String
-  player      Player    @relation(fields: [playerId], references: [id])
-  trainingId  String
-  training    Training  @relation(fields: [trainingId], references: [id])
-  attended    Boolean   @default(false)
-  performance Float?    // AI може аналізувати
-  notes       String?
-}
-
-model Match {
-  id            String     @id @default(uuid())
-  teamId        String
-  team          Team        @relation(fields: [teamId], references: [id])
-  opponentId    String?
-  opponent      Opponent?   @relation(fields: [opponentId], references: [id])
-  date          DateTime
-  location      String?
-  result        String?
-  goalsFor      Int         @default(0)
-  goalsAgainst  Int         @default(0)
-  aiReportId    String?
-  aiReport      AIReport?   @relation(fields: [aiReportId], references: [id])
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
-}
-
-model Opponent {
-  id            String      @id @default(uuid())
-  teamId        String
-  team          Team         @relation(fields: [teamId], references: [id])
-  name          String
-  info          String?
-  youtubeLinks  String[]     // відео для аналізу
-  matches       Match[]
-  aiReports     AIReport[]   @relation("OpponentAIReports")
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
-}
-
-model Finance {
-  id            String      @id @default(uuid())
-  teamId        String
-  team          Team         @relation(fields: [teamId], references: [id])
-  type          String       // salary, bonus, fine, expense
-  amount        Float
-  description   String?
-  date          DateTime     @default(now())
-  aiReportId    String?
-  aiReport      AIReport?    @relation(fields: [aiReportId], references: [id])
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
-}
-
-model AIReport {
-  id            String          @id @default(uuid())
-  teamId        String?
-  team          Team?            @relation(fields: [teamId], references: [id])
-  reportType    AIReportType
-  targetId      String?          // може посилатись на Match, Opponent, Player
-  title         String?
-  summary       String?
-  data          Json?
-  createdById   String?
-  createdBy     User?            @relation(fields: [createdById], references: [id])
-  players       Player[]         @relation("PlayerAIReports")
-  opponents     Opponent[]       @relation("OpponentAIReports")
-  trainings     Training[]
-  matches       Match[]
-  finances      Finance[]
-  createdAt     DateTime         @default(now())
-  updatedAt     DateTime         @updatedAt
+enum PlayerStatus {
+  ACTIVE
+  INJURED
+  BENCH
 }
