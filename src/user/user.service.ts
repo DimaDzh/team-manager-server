@@ -7,7 +7,7 @@ import { promisify } from 'node:util';
 const scrypt = promisify(_scrypt);
 
 @Injectable()
-export class UsersService {
+export class UserService {
   constructor(private prisma: PrismaService) {}
 
   async findByEmail(email: string): Promise<User | null> {

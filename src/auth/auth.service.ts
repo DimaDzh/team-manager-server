@@ -7,7 +7,7 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { promisify } from 'node:util';
 import { scrypt as _scrypt, timingSafeEqual } from 'node:crypto';
-import { UsersService } from '../users/users.service';
+import { UserService } from '../user/user.service';
 import { User } from '@prisma/client';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
@@ -20,12 +20,12 @@ export class AuthService {
   bruteForceGuard = new Set<string>();
 
   constructor(
-    private usersService: UsersService,
+    private userService: UserService,
     private jwtService: JwtService,
   ) {}
 
   async validateUser(email: string, password: string): Promise<User> {
-    const user = await this.usersService.findByEmail(email);
+    const user = await this.userService.findByEmail(email);
     if (!user) throw new UnauthorizedException('Invalid credentials');
 
     const ok = await this.verifyPassword(password, user.password);
@@ -64,12 +64,12 @@ export class AuthService {
   }
 
   async register(registerDto: RegisterDto) {
-    const existingUser = await this.usersService.findByEmail(registerDto.email);
+    const existingUser = await this.userService.findByEmail(registerDto.email);
     if (existingUser) {
       throw new ConflictException('User with this email already exists');
     }
 
-    const user = await this.usersService.createUser({
+    const user = await this.userService.createUser({
       email: registerDto.email,
       password: registerDto.password,
       fullName: registerDto.fullName,
@@ -99,7 +99,7 @@ export class AuthService {
       // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
       const payload = this.jwtService.verify(token);
       // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-      const user = await this.usersService.findById(payload['sub'] as string);
+      const user = await this.userService.findById(payload['sub'] as string);
       if (!user) {
         throw new UnauthorizedException('User not found');
       }
