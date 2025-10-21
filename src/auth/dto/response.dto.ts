@@ -14,7 +14,10 @@ export class UserResponseDto {
   @ApiProperty({ enum: Role, example: Role.ADMIN })
   role: Role;
 
-  @ApiProperty({ example: '9dcabc8a-66dc-432a-8f4e-5b34c4e8a204', required: false })
+  @ApiProperty({
+    example: '9dcabc8a-66dc-432a-8f4e-5b34c4e8a204',
+    required: false,
+  })
   teamId?: string;
 
   @ApiProperty({ example: '2025-10-21T07:59:32.644Z' })
@@ -22,15 +25,15 @@ export class UserResponseDto {
 }
 
 export class LoginResponseDto {
-  @ApiProperty({ 
+  @ApiProperty({
     example: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
-    description: 'JWT access token'
+    description: 'JWT access token',
   })
   access_token: string;
 
-  @ApiProperty({ 
+  @ApiProperty({
     example: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
-    description: 'JWT refresh token'
+    description: 'JWT refresh token',
   })
   refresh_token: string;
 

@@ -48,8 +48,8 @@ export class TeamResponseDto {
   @ApiProperty({ type: TeamUserDto, description: 'Team admin information' })
   admin: TeamUserDto;
 
-  @ApiProperty({ 
-    type: [TeamUserDto], 
+  @ApiProperty({
+    type: [TeamUserDto],
     description: 'List of team members',
     required: false,
   })
@@ -80,12 +80,16 @@ export class CreatePlayerResponseDto {
 }
 
 export class CreateCoachResponseDto {
-  @ApiProperty({ 
-    example: 'Coach guardiola@fcbarcelona.com created successfully. Temporary password: Uvs9ZX2r',
+  @ApiProperty({
+    example:
+      'Coach guardiola@fcbarcelona.com created successfully. Temporary password: Uvs9ZX2r',
     description: 'Success message with temporary password',
   })
   message: string;
 
-  @ApiProperty({ type: CreatePlayerResponseDto, description: 'Created coach information' })
+  @ApiProperty({
+    type: CreatePlayerResponseDto,
+    description: 'Created coach information',
+  })
   coach: CreatePlayerResponseDto;
 }

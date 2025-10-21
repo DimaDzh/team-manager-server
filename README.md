@@ -8,6 +8,7 @@ Interactive Swagger/OpenAPI documentation is available at:
 **http://localhost:3030/api**
 
 The documentation includes:
+
 - ✅ Complete API schema with request/response examples
 - ✅ Interactive testing interface
 - ✅ JWT authentication setup

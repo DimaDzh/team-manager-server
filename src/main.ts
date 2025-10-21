@@ -86,7 +86,9 @@ async function bootstrap() {
   // Setup Swagger documentation
   const config = new DocumentBuilder()
     .setTitle('Team Manager API')
-    .setDescription('A comprehensive API for managing football teams, players, coaches, and events')
+    .setDescription(
+      'A comprehensive API for managing football teams, players, coaches, and events',
+    )
     .setVersion('1.0')
     .addBearerAuth(
       {
@@ -116,7 +118,9 @@ async function bootstrap() {
   const port = process.env.PORT ?? 3000;
   await app.listen(port);
   console.log(`Application is running on: http://localhost:${port}`);
-  console.log(`Swagger documentation available at: http://localhost:${port}/api`);
+  console.log(
+    `Swagger documentation available at: http://localhost:${port}/api`,
+  );
 }
 
 void bootstrap();

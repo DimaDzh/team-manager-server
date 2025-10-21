@@ -54,16 +54,19 @@ export class TeamController {
     type: TeamResponseDto,
   })
   @ApiResponse({ status: 403, description: 'Only admins can create teams' })
-  @ApiResponse({ status: 409, description: 'Team with this name already exists' })
+  @ApiResponse({
+    status: 409,
+    description: 'Team with this name already exists',
+  })
   async create(@Body() createTeamDto: CreateTeamDto, @Request() req: any) {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-member-access
     return this.teamService.createTeam(createTeamDto, req.user.id);
   }
 
   @Get()
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Get teams',
-    description: 'Get all teams (admin) or user\'s teams (others)',
+    description: "Get all teams (admin) or user's teams (others)",
   })
   @ApiResponse({
     status: 200,
@@ -155,7 +158,10 @@ export class TeamController {
   })
   @ApiResponse({ status: 403, description: 'Only admins can create players' })
   @ApiResponse({ status: 404, description: 'Team not found' })
-  @ApiResponse({ status: 409, description: 'User with this email already exists' })
+  @ApiResponse({
+    status: 409,
+    description: 'User with this email already exists',
+  })
   async createPlayer(
     @Param('id') teamId: string,
     @Body() createPlayerDto: CreatePlayerDto,
@@ -182,7 +188,10 @@ export class TeamController {
   })
   @ApiResponse({ status: 403, description: 'Only admins can create coaches' })
   @ApiResponse({ status: 404, description: 'Team not found' })
-  @ApiResponse({ status: 409, description: 'User with this email already exists' })
+  @ApiResponse({
+    status: 409,
+    description: 'User with this email already exists',
+  })
   async createCoach(
     @Param('id') teamId: string,
     @Body() inviteCoachDto: InviteCoachDto,

@@ -16,7 +16,11 @@ import {
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
-import { LoginResponseDto, RegisterResponseDto, UserResponseDto } from './dto/response.dto';
+import {
+  LoginResponseDto,
+  RegisterResponseDto,
+  UserResponseDto,
+} from './dto/response.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 
 @ApiTags('Authentication')
