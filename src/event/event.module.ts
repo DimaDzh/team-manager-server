@@ -2,9 +2,10 @@ import { Module } from '@nestjs/common';
 import { EventService } from './event.service';
 import { EventController } from './event.controller';
 import { PrismaModule } from '../database/prisma.module';
+import { SquadModule } from '../squad/squad.module';
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, SquadModule],
   providers: [EventService],
   controllers: [EventController],
   exports: [EventService],

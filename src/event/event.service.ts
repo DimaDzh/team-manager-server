@@ -15,12 +15,16 @@ import {
 import { CreateEventDto } from './dto/create-event.dto';
 import { UpdateEventDto } from './dto/update-event.dto';
 import { UpdateParticipationDto } from './dto/participation.dto';
+import { SquadService } from '../squad/squad.service';
 
 @Injectable()
 export class EventService {
   private readonly logger = new Logger(EventService.name);
 
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private squadService: SquadService,
+  ) {}
 
   // Create event - only ADMIN or COACH can create events
   async createEvent(
@@ -56,6 +60,7 @@ export class EventService {
       throw new ForbiddenException('You do not have access to this team');
     }
 
+    // Create the event first
     const event = await this.prisma.event.create({
       data: {
         title: createEventDto.title,
@@ -66,6 +71,30 @@ export class EventService {
         teamId: teamId,
         createdById: userId,
       },
+    });
+
+    // Get active squad members and add them to the event automatically
+    const squadMembers = await this.squadService.getActiveSquadMembers(teamId);
+
+    if (squadMembers.length > 0) {
+      const participantsData = squadMembers.map((squadMember) => ({
+        userId: squadMember.userId,
+        eventId: event.id,
+        status: ParticipationStatus.PENDING,
+      }));
+
+      await this.prisma.eventParticipant.createMany({
+        data: participantsData,
+      });
+
+      this.logger.log(
+        `Added ${squadMembers.length} squad members to event ${event.id}`,
+      );
+    }
+
+    // Return the event with all included data
+    const eventWithDetails = await this.prisma.event.findUnique({
+      where: { id: event.id },
       include: {
         createdBy: {
           select: {
@@ -90,8 +119,12 @@ export class EventService {
       },
     });
 
+    if (!eventWithDetails) {
+      throw new NotFoundException('Event not found after creation');
+    }
+
     this.logger.log(`Event created successfully: ${event.title} (${event.id})`);
-    return event;
+    return eventWithDetails;
   }
 
   // Get events for a team

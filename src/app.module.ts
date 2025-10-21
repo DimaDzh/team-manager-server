@@ -7,6 +7,7 @@ import { UserModule } from './user/user.module';
 import { AuthModule } from './auth/auth.module';
 import { TeamModule } from './team/team.module';
 import { EventModule } from './event/event.module';
+import { SquadModule } from './squad/squad.module';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { EventModule } from './event/event.module';
     AuthModule,
     TeamModule,
     EventModule,
+    SquadModule,
   ],
   controllers: [AppController],
   providers: [AppService],
