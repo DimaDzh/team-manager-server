@@ -2,6 +2,18 @@
 
 A NestJS application with Prisma ORM for managing football teams, players, matches, and events.
 
+## 📚 API Documentation
+
+Interactive Swagger/OpenAPI documentation is available at:
+**http://localhost:3030/api**
+
+The documentation includes:
+- ✅ Complete API schema with request/response examples
+- ✅ Interactive testing interface
+- ✅ JWT authentication setup
+- ✅ All endpoints organized by tags (Authentication, Teams, Players, Coaches)
+- ✅ Model definitions and validation rules
+
 ## 🚀 Quick Start w ```bash
 
     curl -X GET http://localhost:3030/teams/TEAM_ID/users \
@@ -117,6 +129,10 @@ docker logs team-manager-app
    ```bash
    docker-compose up --build -d
    ```
+
+   Once started, you can access:
+   - **API:** http://localhost:3030
+   - **Swagger Documentation:** http://localhost:3030/api
 
 2. **Create an admin user:**
 
