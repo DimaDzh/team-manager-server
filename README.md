@@ -2,7 +2,68 @@
 
 A NestJS application with Prisma ORM for managing football teams, players, matches, and events.
 
-## 🚀 Quick Start with Docker
+## 🚀 Quick Start w    ```bash
+    curl -X GET http://localhost:3030/teams/TEAM_ID/users \
+      -H "Authorization: Bearer ANY_TEAM_MEMBER_JWT_TOKEN"
+    ```
+
+## Features
+
+### 🔐 Authentication & Authorization
+- JWT-based authentication with access and refresh tokens
+- Role-based access control (ADMIN, COACH, PLAYER)
+- User registration and login
+- Protected routes with guards and decorators
+- Password hashing with scrypt algorithm
+- Brute force protection on login attempts
+
+### 👥 Team Management
+- Create, read, update, delete teams (Admin only)
+- View all teams (Admin) or user's teams (Others)
+- Add/remove existing users to/from teams
+- Team-based data isolation and access control
+
+### ⚽ Player Management
+- Create players with custom passwords (Admin only)
+- Players automatically assigned to specific team
+- Players can login and access their team data
+- Secure password creation and validation
+
+### 🏃‍♂️ Coach Management
+- Create coaches with auto-generated temporary passwords (Admin only)
+- Coaches automatically assigned to specific team
+- Coaches can login and access their team data
+- Temporary password system for initial access
+
+### 🛠️ Technical Features
+- **Database:** PostgreSQL with Prisma ORM
+- **Containerization:** Docker with automatic migrations
+- **Logging:** Pino with structured JSON output
+- **Validation:** Input validation with class-validator
+- **Exception Handling:** Global exception filters
+- **Hot Reload:** Development mode with file watching
+- **API Documentation:** RESTful endpoints with proper HTTP methods
+
+## Database Schema
+
+The application uses the following main entities:
+
+### User Roles
+- **ADMIN**: Can create/manage teams, create players and coaches
+- **COACH**: Can view their team information and members
+- **PLAYER**: Can view their team information and members
+
+### Core Models
+- **User**: Stores user information with role and team assignment
+- **Team**: Represents a football team with admin, players, and coaches
+- **Event**: Training sessions and matches (future implementation)
+- **Squad**: Player roster with statistics (future implementation)
+
+### 4. View Logs
+
+```bash
+# Application logs
+docker logs team-manager-app
 
 ### Prerequisites
 
@@ -41,37 +102,106 @@ docker logs team-manager-app
 # "Application is running on: http://localhost:3030"
 ```
 
-### 3. Test the API
+### Testing the API
 
-```bash
-# Test basic endpoint
-curl http://localhost:3030/
-# Expected: Hello World!
+1. **Start the application:**
+   ```bash
+   docker-compose up --build -d
+   ```
 
-# Register a new user
-curl -X POST http://localhost:3030/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{
-    "email": "test@example.com",
-    "password": "password123",
-    "fullName": "Test User"
-  }'
-# Expected: JSON response with access_token, refresh_token, and user info
+2. **Create an admin user:**
+   ```bash
+   curl -X POST http://localhost:3030/auth/register 
+     -H "Content-Type: application/json" 
+     -d '{
+       "email": "admin@teammanager.com",
+       "password": "password123",
+       "fullName": "Admin User",
+       "role": "ADMIN"
+     }'
+   ```
 
-# Login with registered user (⚠️ Note: First attempt may fail due to brute force protection)
-curl -X POST http://localhost:3030/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{
-    "email": "test@example.com",
-    "password": "password123"
-  }'
-# If first attempt fails, try again immediately - second attempt should work
+3. **Login and get JWT token:**
+   ```bash
+   curl -X POST http://localhost:3030/auth/login 
+     -H "Content-Type: application/json" 
+     -d '{
+       "email": "admin@teammanager.com",
+       "password": "password123"
+     }'
+   ```
+   
+   Save the `access_token` from the response for subsequent requests.
 
-# Test authenticated endpoint (use token from login/registration response)
-curl -X GET http://localhost:3030/auth/profile \
-  -H "Authorization: Bearer YOUR_ACCESS_TOKEN_HERE"
-# Expected: User profile information
-```
+4. **Create a team:**
+   ```bash
+   curl -X POST http://localhost:3030/teams 
+     -H "Content-Type: application/json" 
+     -H "Authorization: Bearer YOUR_ADMIN_JWT_TOKEN" 
+     -d '{
+       "name": "FC Barcelona",
+       "city": "Barcelona"
+     }'
+   ```
+   
+   Save the team `id` from the response.
+
+5. **Create a player for the team:**
+   ```bash
+   curl -X POST http://localhost:3030/teams/TEAM_ID/players 
+     -H "Content-Type: application/json" 
+     -H "Authorization: Bearer YOUR_ADMIN_JWT_TOKEN" 
+     -d '{
+       "email": "messi@fcbarcelona.com",
+       "fullName": "Lionel Messi",
+       "password": "player123"
+     }'
+   ```
+
+6. **Create a coach for the team:**
+   ```bash
+   curl -X POST http://localhost:3030/teams/TEAM_ID/coaches 
+     -H "Content-Type: application/json" 
+     -H "Authorization: Bearer YOUR_ADMIN_JWT_TOKEN" 
+     -d '{
+       "email": "guardiola@fcbarcelona.com",
+       "fullName": "Pep Guardiola"
+     }'
+   ```
+   
+   Note the temporary password in the response.
+
+7. **Test player login:**
+   ```bash
+   curl -X POST http://localhost:3030/auth/login 
+     -H "Content-Type: application/json" 
+     -d '{
+       "email": "messi@fcbarcelona.com",
+       "password": "player123"
+     }'
+   ```
+
+8. **Test coach login (try twice due to brute force protection):**
+   ```bash
+   curl -X POST http://localhost:3030/auth/login 
+     -H "Content-Type: application/json" 
+     -d '{
+       "email": "guardiola@fcbarcelona.com",
+       "password": "TEMPORARY_PASSWORD_FROM_STEP_6"
+     }'
+   ```
+
+9. **Test team access as player/coach:**
+   ```bash
+   curl -X GET http://localhost:3030/teams 
+     -H "Authorization: Bearer PLAYER_OR_COACH_JWT_TOKEN"
+   ```
+
+10. **View team members:**
+    ```bash
+    curl -X GET http://localhost:3030/teams/TEAM_ID/users 
+      -H "Authorization: Bearer ANY_TEAM_MEMBER_JWT_TOKEN"
+    ```
 
 ### 4. View Logs
 
@@ -150,7 +280,18 @@ The application uses JWT-based authentication with role-based access control.
 
 ### API Endpoints
 
+#### Authentication
+
 ```bash
+# Register new user
+POST /auth/register
+{
+  "email": "admin@teammanager.com",
+  "password": "password123",
+  "fullName": "Admin User",
+  "role": "ADMIN"
+}
+
 # Login
 POST /auth/login
 {
@@ -162,28 +303,84 @@ POST /auth/login
 GET /auth/profile
 Authorization: Bearer <your-jwt-token>
 
-# Invite new user (Admin only)
-POST /auth/invite
+# Verify JWT token
+POST /auth/verify
+{
+  "token": "your-jwt-token"
+}
+```
+
+#### Team Management (Admin Only)
+
+```bash
+# Create a new team
+POST /teams
 Authorization: Bearer <admin-jwt-token>
 {
-  "email": "newuser@example.com",
-  "fullName": "New User",
-  "role": "COACH",
-  "teamId": "optional-team-id"
+  "name": "FC Barcelona",
+  "city": "Barcelona"
 }
 
-# Complete invitation (set password)
-POST /auth/complete-invitation
+# Get teams (all for admin, user's teams for others)
+GET /teams
+Authorization: Bearer <jwt-token>
+
+# Get specific team details
+GET /teams/:teamId
+Authorization: Bearer <jwt-token>
+
+# Update team
+PATCH /teams/:teamId
+Authorization: Bearer <admin-jwt-token>
 {
-  "token": "invitation-token-from-email",
-  "password": "newpassword123"
+  "name": "Updated Team Name",
+  "city": "Updated City"
 }
 
-# Validate invitation token
-POST /auth/validate-invite
+# Delete team
+DELETE /teams/:teamId
+Authorization: Bearer <admin-jwt-token>
+
+# Get team users
+GET /teams/:teamId/users
+Authorization: Bearer <jwt-token>
+
+# Add existing user to team
+POST /teams/:teamId/users
+Authorization: Bearer <admin-jwt-token>
 {
-  "token": "invitation-token-from-email"
+  "userId": "user-uuid"
 }
+
+# Remove user from team
+DELETE /teams/:teamId/users/:userId
+Authorization: Bearer <admin-jwt-token>
+```
+
+#### Player Management (Admin Only)
+
+```bash
+# Create new player for team
+POST /teams/:teamId/players
+Authorization: Bearer <admin-jwt-token>
+{
+  "email": "player@example.com",
+  "fullName": "Player Name",
+  "password": "player123"
+}
+```
+
+#### Coach Management (Admin Only)
+
+```bash
+# Create new coach for team (with temporary password)
+POST /teams/:teamId/coaches
+Authorization: Bearer <admin-jwt-token>
+{
+  "email": "coach@example.com",
+  "fullName": "Coach Name"
+}
+# Response includes temporary password for coach to login
 ```
 
 ### Roles
