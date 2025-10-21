@@ -177,14 +177,25 @@ export class TeamService {
             id: true,
             title: true,
             type: true,
-            date: true,
-            location: true,
+            start: true,
+            end: true,
+            isAllDay: true,
+            locationId: true,
             description: true,
             createdBy: true,
             createdAt: true,
           },
+          include: {
+            location: {
+              select: {
+                id: true,
+                name: true,
+                address: true,
+              },
+            },
+          },
           orderBy: {
-            date: 'desc',
+            start: 'desc',
           },
         },
         squad: {
@@ -212,12 +223,12 @@ export class TeamService {
     // Check access permissions
     if (
       userRole !== Role.ADMIN &&
-      !team.users.some((user) => user.id === userId)
+      !(team as any).users?.some((user: any) => user.id === userId)
     ) {
       throw new ForbiddenException('Access denied to this team');
     }
 
-    return team;
+    return team as any;
   }
 
   // Update team - only ADMIN can update teams
@@ -471,7 +482,7 @@ export class TeamService {
     // Check access permissions
     if (
       userRole !== Role.ADMIN &&
-      !team.users.some((user) => user.id === userId)
+      !(team as any).users?.some((user: any) => user.id === userId)
     ) {
       throw new ForbiddenException('Access denied to this team');
     }

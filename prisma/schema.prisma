@@ -48,24 +48,47 @@ model Team {
 }
 
 model Event {
-  id          String   @id @default(uuid())
-  title       String
-  type        EventType
-  date        DateTime
-  location    String?
-  description String?
-  teamId      String
-  team        Team     @relation(fields: [teamId], references: [id])
-  createdById String
-  createdBy   User     @relation("EventCreator", fields: [createdById], references: [id])
-  participants EventParticipant[]
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id            String   @id @default(uuid())
+  title         String
+  type          EventType
+  description   String?
+
+  start         DateTime   // Початок події
+  end           DateTime   // Кінець події
+  isAllDay      Boolean    @default(false)
+
+  locationId    String?
+  location      Location?  @relation(fields: [locationId], references: [id])
+
+  recurrenceRule String?   // Наприклад: "FREQ=WEEKLY;BYDAY=MO,WE,FR"
+
+  teamId        String
+  team          Team     @relation(fields: [teamId], references: [id])
+
+  createdById   String
+  createdBy     User     @relation("EventCreator", fields: [createdById], references: [id])
+
+  participants  EventParticipant[]
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 }
 
 enum EventType {
   TRAINING
   MATCH
+  OTHER
+}
+
+model Location {
+  id        String   @id @default(uuid())
+  name      String
+  address   String?
+  latitude  Float?
+  longitude Float?
+  events    Event[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model EventParticipant {

@@ -6,12 +6,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
-import {
-  Event,
-  Role,
-  ParticipationStatus,
-  EventParticipant,
-} from '@prisma/client';
+import { Event, Role, ParticipationStatus } from '@prisma/client';
 import { CreateEventDto } from './dto/create-event.dto';
 import { UpdateEventDto } from './dto/update-event.dto';
 import { UpdateParticipationDto } from './dto/participation.dto';
@@ -65,9 +60,12 @@ export class EventService {
       data: {
         title: createEventDto.title,
         type: createEventDto.type,
-        date: new Date(createEventDto.date),
-        location: createEventDto.location,
         description: createEventDto.description,
+        start: new Date(createEventDto.start),
+        end: new Date(createEventDto.end),
+        isAllDay: createEventDto.isAllDay || false,
+        locationId: createEventDto.locationId,
+        recurrenceRule: createEventDto.recurrenceRule,
         teamId: teamId,
         createdById: userId,
       },
@@ -102,6 +100,13 @@ export class EventService {
             email: true,
             fullName: true,
             role: true,
+          },
+        },
+        location: {
+          select: {
+            id: true,
+            name: true,
+            address: true,
           },
         },
         participants: {
@@ -157,6 +162,13 @@ export class EventService {
             role: true,
           },
         },
+        location: {
+          select: {
+            id: true,
+            name: true,
+            address: true,
+          },
+        },
         participants: {
           include: {
             user: {
@@ -170,7 +182,7 @@ export class EventService {
           },
         },
       },
-      orderBy: { date: 'desc' },
+      orderBy: { start: 'desc' },
     });
   }
 
@@ -188,6 +200,13 @@ export class EventService {
             email: true,
             fullName: true,
             role: true,
+          },
+        },
+        location: {
+          select: {
+            id: true,
+            name: true,
+            address: true,
           },
         },
         participants: {
@@ -252,12 +271,19 @@ export class EventService {
       data: {
         ...(updateEventDto.title && { title: updateEventDto.title }),
         ...(updateEventDto.type && { type: updateEventDto.type }),
-        ...(updateEventDto.date && { date: new Date(updateEventDto.date) }),
-        ...(updateEventDto.location !== undefined && {
-          location: updateEventDto.location,
-        }),
         ...(updateEventDto.description !== undefined && {
           description: updateEventDto.description,
+        }),
+        ...(updateEventDto.start && { start: new Date(updateEventDto.start) }),
+        ...(updateEventDto.end && { end: new Date(updateEventDto.end) }),
+        ...(updateEventDto.isAllDay !== undefined && {
+          isAllDay: updateEventDto.isAllDay,
+        }),
+        ...(updateEventDto.locationId !== undefined && {
+          locationId: updateEventDto.locationId,
+        }),
+        ...(updateEventDto.recurrenceRule !== undefined && {
+          recurrenceRule: updateEventDto.recurrenceRule,
         }),
       },
       include: {
@@ -267,6 +293,13 @@ export class EventService {
             email: true,
             fullName: true,
             role: true,
+          },
+        },
+        location: {
+          select: {
+            id: true,
+            name: true,
+            address: true,
           },
         },
         participants: {

@@ -51,6 +51,20 @@ export class EventCreatorDto {
   role: Role;
 }
 
+export class LocationSummaryDto {
+  @ApiProperty({ example: 'a1b2c3d4-e5f6-7g8h-9i0j-k1l2m3n4o5p6' })
+  id: string;
+
+  @ApiProperty({ example: 'Camp Nou Stadium' })
+  name: string;
+
+  @ApiProperty({
+    example: "C. d'Arístides Maillol, 12, 08028 Barcelona, Spain",
+    nullable: true,
+  })
+  address: string | null;
+}
+
 export class EventResponseDto {
   @ApiProperty({ example: '9dcabc8a-66dc-432a-8f4e-5b34c4e8a204' })
   id: string;
@@ -61,17 +75,40 @@ export class EventResponseDto {
   @ApiProperty({ enum: EventType, example: EventType.TRAINING })
   type: EventType;
 
-  @ApiProperty({ example: '2025-10-25T18:00:00.000Z' })
-  date: Date;
-
-  @ApiProperty({ example: 'Camp Nou Training Ground', required: false })
-  location: string | null;
-
   @ApiProperty({
     example: 'Weekly team training session focusing on tactics',
-    required: false,
+    nullable: true,
   })
   description: string | null;
+
+  @ApiProperty({ example: '2025-10-25T18:00:00.000Z' })
+  start: Date;
+
+  @ApiProperty({ example: '2025-10-25T20:00:00.000Z' })
+  end: Date;
+
+  @ApiProperty({ example: false })
+  isAllDay: boolean;
+
+  @ApiProperty({
+    example: 'a1b2c3d4-e5f6-7g8h-9i0j-k1l2m3n4o5p6',
+    nullable: true,
+  })
+  locationId: string | null;
+
+  @ApiProperty({
+    type: LocationSummaryDto,
+    nullable: true,
+    description: 'Event location details',
+  })
+  location: LocationSummaryDto | null;
+
+  @ApiProperty({
+    example: 'FREQ=WEEKLY;BYDAY=MO,WE,FR',
+    nullable: true,
+    description: 'Recurrence rule in RFC 5545 format',
+  })
+  recurrenceRule: string | null;
 
   @ApiProperty({ example: '9dcabc8a-66dc-432a-8f4e-5b34c4e8a204' })
   teamId: string;
