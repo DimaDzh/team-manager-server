@@ -6,15 +6,21 @@ import {
   Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
+import { PasswordService } from '../common/password.service';
 import { Team, Role, User } from '@prisma/client';
 import { CreateTeamDto } from './dto/create-team.dto';
 import { UpdateTeamDto } from './dto/update-team.dto';
+import { CreatePlayerDto } from './dto/create-player.dto';
+import { InviteCoachDto } from './dto/invite-coach.dto';
 
 @Injectable()
 export class TeamService {
   private readonly logger = new Logger(TeamService.name);
 
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private passwordService: PasswordService,
+  ) {}
 
   // Create team - only ADMIN can create teams
   async createTeam(
@@ -484,5 +490,137 @@ export class TeamService {
         createdAt: 'asc',
       },
     });
+  }
+
+  // Create player for team - only ADMIN can create players
+  async createPlayerForTeam(
+    teamId: string,
+    createPlayerDto: CreatePlayerDto,
+    adminId: string,
+  ): Promise<Partial<User>> {
+    this.logger.log(`Creating player for team ${teamId} by admin: ${adminId}`);
+
+    // Verify the user is an admin
+    const admin = await this.prisma.user.findUnique({
+      where: { id: adminId },
+    });
+
+    if (!admin || admin.role !== Role.ADMIN) {
+      throw new ForbiddenException('Only admins can create players');
+    }
+
+    const team = await this.prisma.team.findUnique({
+      where: { id: teamId },
+    });
+
+    if (!team) {
+      throw new NotFoundException('Team not found');
+    }
+
+    // Check if user with this email already exists
+    const existingUser = await this.prisma.user.findUnique({
+      where: { email: createPlayerDto.email },
+    });
+
+    if (existingUser) {
+      throw new ConflictException('User with this email already exists');
+    }
+
+    // Hash password using the same method as AuthService
+    const hashedPassword = await this.passwordService.hashPassword(
+      createPlayerDto.password,
+    );
+
+    const player = await this.prisma.user.create({
+      data: {
+        email: createPlayerDto.email,
+        fullName: createPlayerDto.fullName,
+        password: hashedPassword,
+        role: Role.PLAYER,
+        teamId: teamId,
+      },
+      select: {
+        id: true,
+        email: true,
+        fullName: true,
+        role: true,
+        teamId: true,
+        createdAt: true,
+      },
+    });
+
+    this.logger.log(
+      `Player created successfully: ${player.email} for team ${teamId}`,
+    );
+    return player;
+  }
+
+  // Create coach for team - only ADMIN can create coaches
+  async createCoachForTeam(
+    teamId: string,
+    inviteCoachDto: InviteCoachDto,
+    adminId: string,
+  ): Promise<{ message: string; coach: Partial<User> }> {
+    this.logger.log(`Creating coach for team ${teamId} by admin: ${adminId}`);
+
+    // Verify the user is an admin
+    const admin = await this.prisma.user.findUnique({
+      where: { id: adminId },
+    });
+
+    if (!admin || admin.role !== Role.ADMIN) {
+      throw new ForbiddenException('Only admins can create coaches');
+    }
+
+    const team = await this.prisma.team.findUnique({
+      where: { id: teamId },
+    });
+
+    if (!team) {
+      throw new NotFoundException('Team not found');
+    }
+
+    // Check if user with this email already exists
+    const existingUser = await this.prisma.user.findUnique({
+      where: { email: inviteCoachDto.email },
+    });
+
+    if (existingUser) {
+      throw new ConflictException('User with this email already exists');
+    }
+
+    // Generate temporary password
+    const tempPassword = this.passwordService.generateTemporaryPassword();
+    const hashedPassword =
+      await this.passwordService.hashPassword(tempPassword);
+
+    // Create coach with temporary password
+    const coach = await this.prisma.user.create({
+      data: {
+        email: inviteCoachDto.email,
+        fullName: inviteCoachDto.fullName,
+        password: hashedPassword,
+        role: Role.COACH,
+        teamId: teamId,
+      },
+      select: {
+        id: true,
+        email: true,
+        fullName: true,
+        role: true,
+        teamId: true,
+        createdAt: true,
+      },
+    });
+
+    this.logger.log(
+      `Coach created successfully: ${coach.email} for team ${teamId}`,
+    );
+
+    // In a real app, you would send an email with the temporary password
+    return {
+      message: `Coach ${inviteCoachDto.email} created successfully. Temporary password: ${tempPassword}`,
+      coach: coach,
+    };
   }
 }
