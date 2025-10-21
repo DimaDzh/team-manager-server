@@ -1,30 +1,31 @@
-import {
-  CanActivate,
-  ExecutionContext,
-  Injectable,
-  SetMetadata,
-} from '@nestjs/common';
+import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-
-export const ROLES_KEY = 'roles';
-export const Roles = (...roles: string[]) => SetMetadata(ROLES_KEY, roles);
+import { Role } from '@prisma/client';
+import { ROLES_KEY } from '../decorators/roles.decorator';
 
 @Injectable()
 export class RolesGuard implements CanActivate {
   constructor(private reflector: Reflector) {}
 
-  canActivate(ctx: ExecutionContext) {
-    const allowed = this.reflector.getAllAndOverride<string[]>(ROLES_KEY, [
+  canActivate(ctx: ExecutionContext): boolean {
+    const requiredRoles = this.reflector.getAllAndOverride<Role[]>(ROLES_KEY, [
       ctx.getHandler(),
       ctx.getClass(),
     ]);
 
-    if (!allowed || allowed.length === 0) return true;
+    if (!requiredRoles || requiredRoles.length === 0) {
+      return true;
+    }
 
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
     const { user } = ctx.switchToHttp().getRequest();
 
-    const _allowed = user.roles.find((role: string) => allowed.includes(role));
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+    if (!user || !user.role) {
+      return false;
+    }
 
-    return user && _allowed;
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-member-access
+    return requiredRoles.includes(user.role);
   }
 }
