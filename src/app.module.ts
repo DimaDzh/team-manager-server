@@ -6,6 +6,7 @@ import { PrismaModule } from './database/prisma.module';
 import { UserModule } from './user/user.module';
 import { AuthModule } from './auth/auth.module';
 import { TeamModule } from './team/team.module';
+import { EventModule } from './event/event.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { TeamModule } from './team/team.module';
     UserModule,
     AuthModule,
     TeamModule,
+    EventModule,
   ],
   controllers: [AppController],
   providers: [AppService],
